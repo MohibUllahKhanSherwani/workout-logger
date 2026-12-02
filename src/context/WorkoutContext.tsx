@@ -7,7 +7,6 @@ import React, {
   useMemo,
 } from 'react';
 import {
-  BackupData,
   CategoryItem,
   DailyWorkout,
   ExerciseType,
@@ -24,7 +23,6 @@ import {
   getStoredCategories,
   getStoredWorkoutDays,
   getStoredWorkouts,
-  restoreFromBackup,
   saveCategory,
   saveWorkout,
   saveWorkoutDay,
@@ -314,22 +312,6 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const list = await getStoredWorkouts();
     setWorkouts(list);
   }, []);
-
-  const exportBackup = useCallback(async () => {
-    return exportBackupFile();
-  }, []);
-
-  const restoreBackup = useCallback(
-    async (backup: BackupData) => {
-      const result = await restoreFromBackup(backup);
-      await refreshWorkouts();
-      await refreshCategories();
-      const unit = await getPreferredWeightUnit();
-      setPreferredUnitState(unit);
-      return result;
-    },
-    [refreshWorkouts, refreshCategories]
-  );
 
   const value = useMemo(
     () => ({

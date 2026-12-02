@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import { useWorkout } from '@/context/WorkoutContext';
 import { DatePickerBar } from '@/components/DatePickerBar';
 import { WorkoutDaySelector } from '@/components/WorkoutDaySelector';
@@ -29,26 +28,6 @@ export default function DailyWorkoutScreen() {
   } = useWorkout();
 
   const [pickerVisible, setPickerVisible] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-
-  useEffect(() => {
-    const showSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      (e) => {
-        setKeyboardHeight(e.endCoordinates.height);
-      }
-    );
-    const hideSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-      () => {
-        setKeyboardHeight(0);
-      }
-    );
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
 
   const handleSelectCategory = (category: CategoryItem) => {
     addCategoryToWorkout(category);
@@ -90,27 +69,18 @@ export default function DailyWorkoutScreen() {
           <Text style={styles.appSubtitle}>Daily Log</Text>
         </View>
 
-        <View style={styles.topHeaderRight}>
-          <TouchableOpacity
-            onPress={() => router.push('/report')}
-            style={styles.reportBtn}
-          >
-            <Ionicons name="document-text-outline" size={15} color="#0284c7" />
-            <Text style={styles.reportBtnText}>Reports</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={handleToggleUnit} style={styles.unitBtn}>
-            <Text style={styles.unitBtnText}>{preferredUnit.toUpperCase()}</Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity onPress={handleToggleUnit} style={styles.unitBtn}>
+          <Text style={styles.unitBtnText}>{preferredUnit.toUpperCase()}</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Date Navigation Bar (with Calendar Picker) */}
       <DatePickerBar />
 
-      <KeyboardAvoidingView
-        style={styles.keyboardContainer}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
       >
         {/* Workout Name / Day Selector (Upper A, Upper B, Lower, Run + Add Day) */}
         <WorkoutDaySelector />
@@ -130,48 +100,21 @@ export default function DailyWorkoutScreen() {
           style={styles.addCategoryBtn}
           onPress={() => setPickerVisible(true)}
         >
-          {/* Optional Title */}
-          <TextInput
-            style={styles.titleInput}
-            placeholder="Workout Title (optional, e.g. Chest Day, Morning Run)..."
-            placeholderTextColor="#94a3b8"
-            value={currentWorkout.title || ''}
-            onChangeText={updateTitle}
-            returnKeyType="done"
-            onSubmitEditing={() => Keyboard.dismiss()}
-          />
+          <Ionicons name="add-circle" size={20} color="#ffffff" />
+          <Text style={styles.addCategoryBtnText}>+ Add Category / Exercise</Text>
+        </TouchableOpacity>
 
-          {/* Strength Exercises */}
-          {exercises.map((ex) => (
-            <ExerciseCard key={ex.id} exercise={ex} />
-          ))}
-
-          {/* Runs */}
-          {runs.map((r) => (
-            <RunCard key={r.id} run={r} />
-          ))}
-
-          {/* Add Category / Exercise Button */}
+        {/* Clear Log Button */}
+        {hasContent && (
           <TouchableOpacity
-            style={styles.addCategoryBtn}
-            onPress={() => setPickerVisible(true)}
+            style={styles.deleteWorkoutBtn}
+            onPress={confirmDeleteWorkout}
           >
-            <Ionicons name="add-circle" size={20} color="#ffffff" />
-            <Text style={styles.addCategoryBtnText}>+ Add Category / Exercise</Text>
+            <Ionicons name="trash-outline" size={16} color="#ef4444" />
+            <Text style={styles.deleteWorkoutText}>Clear This Day&apos;s Log</Text>
           </TouchableOpacity>
-
-          {/* Clear Log Button */}
-          {hasContent && (
-            <TouchableOpacity
-              style={styles.deleteWorkoutBtn}
-              onPress={confirmDeleteWorkout}
-            >
-              <Ionicons name="trash-outline" size={16} color="#ef4444" />
-              <Text style={styles.deleteWorkoutText}>Clear This Day&apos;s Log</Text>
-            </TouchableOpacity>
-          )}
-        </ScrollView>
-      </KeyboardAvoidingView>
+        )}
+      </ScrollView>
 
       {/* Select Category Modal */}
       <ExercisePickerModal
@@ -202,27 +145,6 @@ const styles = StyleSheet.create({
     flex: 1,
     flexShrink: 1,
   },
-  topHeaderRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  reportBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 6,
-    backgroundColor: '#f0f9ff',
-    borderWidth: 1,
-    borderColor: '#bae6fd',
-  },
-  reportBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#0284c7',
-  },
   appTitle: {
     fontSize: 20,
     fontWeight: '800',
@@ -246,9 +168,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: '#334155',
-  },
-  keyboardContainer: {
-    flex: 1,
   },
   scrollView: {
     flex: 1,

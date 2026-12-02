@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEFAULT_WORKOUT_DAYS } from '@/constants/default-exercises';
 import {
-  BackupData,
   CategoryItem,
   DailyWorkout,
   WeightUnit,

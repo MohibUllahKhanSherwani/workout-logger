@@ -21,11 +21,9 @@ import { CalendarGrid } from '@/components/CalendarGrid';
 import { hasLoggedActivities } from '@/utils/workout-helpers';
 
 const FILTERS: { key: TimeFilter; label: string }[] = [
-  { key: 'thisWeek', label: 'This Week' },
-  { key: 'lastWeek', label: 'Last Week' },
   { key: '3days', label: 'Last 3 Days' },
-  { key: 'thisMonth', label: 'This Month' },
-  { key: 'lastMonth', label: 'Last Month' },
+  { key: '1week', label: 'Last Week' },
+  { key: '1month', label: 'Last Month' },
   { key: 'all', label: 'All Time' },
 ];
 
@@ -42,10 +40,7 @@ export default function HistoryScreen() {
     return filterWorkouts(workouts, filter);
   }, [workouts, filter]);
 
-  const stats = useMemo(
-    () => computeStats(filteredWorkouts, preferredUnit),
-    [filteredWorkouts, preferredUnit]
-  );
+  const stats = useMemo(() => computeStats(filteredWorkouts), [filteredWorkouts]);
 
   const selectedDayWorkout = useMemo(
     () => workouts.find((w) => w.date === calendarDate) || null,
@@ -442,22 +437,16 @@ const styles = StyleSheet.create({
   },
   filterTabActive: {
     backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  filterChipActive: {
-    backgroundColor: '#0284c7',
-    borderColor: '#0284c7',
     elevation: 1,
   },
-  filterChipText: {
-    fontSize: 12,
+  filterTabText: {
+    fontSize: 11,
     fontWeight: '600',
     color: '#64748b',
     textAlign: 'center',
   },
-  filterChipTextActive: {
-    color: '#ffffff',
+  filterTabTextActive: {
+    color: '#0284c7',
     fontWeight: '700',
   },
   scrollView: {
