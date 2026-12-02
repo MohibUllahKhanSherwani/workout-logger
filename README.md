@@ -13,32 +13,25 @@ Designed with **zero login**, **zero pre-built clutter**, **100% local persisten
 - **Category Types**:
   - **Strength**: For weights, sets, and reps.
   - **Run**: For distance, duration (minutes and seconds), and auto-calculated pace.
-- **Dropdown Integration**: Any category you create immediately appears in your daily log dropdown.
+- **Dropdown Integration**: Any category you create immediately appears in your daily log dropdown, along with what you lifted or ran the previous time you did that category.
 
 ---
 
 ### 📅 2. Daily Workout & Run Log
-- **Date Navigation**: Switch days (`< Prev`, `Next >`) or jump back to `Today`.
-- **Strength Tracking**:
-  - Log **Weight** and **Reps** per set.
-  - **Previous Set Memory**: Shows your previous session's weight and reps (e.g., `80 kg × 10`) for that category.
-  - **Done Checkboxes**: Mark sets completed with one tap.
-  - **Quick Add Set**: Pre-fills with your previous set's weight & reps.
-- **Run Tracking**:
-  - Distance (`km` or `miles`), minutes, seconds, and live calculated pace (e.g. `5'12" /km`).
+- **Workout Name Selector**: Quick-select your split day (`Upper A`, `Upper B`, `Lower`, `Run`) or add/remove custom workout days with `+ Add Day`.
+- **Instant Calendar Picker**: Tap the date header to open a full month calendar and jump directly to any day (like last week's Tuesday) in one tap.
+- **Previous Performance Memory**:
+  - Shows your full previous session for each exercise or run right inside the category picker and on the card header.
+  - Shows set-by-set previous weights & reps in the `PREV` column.
+- **Strength & Run Tracking**:
+  - Log **Weight** and **Reps** per set, or **Distance** (`km`/`mi`), **Minutes**, and **Seconds** with live pace calculation.
 - **Unit Toggle**: Toggle between **KG** and **LBS**.
-- **No Unnecessary Fluff**: No energy/feeling ratings, no notes, no accounts.
 
 ---
 
-### 📊 3. Past Workouts & Time Filters
-View your past training sessions filtered by:
-- **Last 3 Days**
-- **Last Week** (Last 7 Days)
-- **Last Month** (Last 30 Days)
-- **All Time**
-
-Includes stats for total workouts, total volume lifted, total sets, total running distance, and expandable cards showing all sets and runs.
+### 📊 3. Past Workouts (Calendar & List Views)
+- **Calendar View**: Browse months with visual indicators on workout days; tap any date to immediately inspect that day's workout name, exercises, sets, and runs.
+- **List & Time Filters**: Filter logs by **Last 3 Days**, **Last Week**, **Last Month**, or **All Time** with volume, workout, set, and running distance stats.
 
 ---
 

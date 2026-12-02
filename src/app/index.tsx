@@ -5,14 +5,13 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  TextInput,
   Alert,
-  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useWorkout } from '@/context/WorkoutContext';
 import { DatePickerBar } from '@/components/DatePickerBar';
+import { WorkoutDaySelector } from '@/components/WorkoutDaySelector';
 import { ExercisePickerModal } from '@/components/ExercisePickerModal';
 import { ExerciseCard } from '@/components/ExerciseCard';
 import { RunCard } from '@/components/RunCard';
@@ -25,7 +24,6 @@ export default function DailyWorkoutScreen() {
     preferredUnit,
     setPreferredUnit,
     addCategoryToWorkout,
-    updateTitle,
     deleteWorkoutForDate,
   } = useWorkout();
 
@@ -57,13 +55,16 @@ export default function DailyWorkoutScreen() {
 
   const exercises = currentWorkout.exercises || [];
   const runs = currentWorkout.runs || [];
-  const hasContent = exercises.length > 0 || runs.length > 0;
+  const hasContent =
+    exercises.length > 0 ||
+    runs.length > 0 ||
+    Boolean(currentWorkout.title && currentWorkout.title.trim().length > 0);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       {/* Top Header */}
       <View style={styles.topHeader}>
-        <View>
+        <View style={styles.titleBlock}>
           <Text style={styles.appTitle}>Workout Logger</Text>
           <Text style={styles.appSubtitle}>Daily Log</Text>
         </View>
@@ -73,7 +74,7 @@ export default function DailyWorkoutScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Date Navigation Bar */}
+      {/* Date Navigation Bar (with Calendar Picker) */}
       <DatePickerBar />
 
       <ScrollView
@@ -81,14 +82,8 @@ export default function DailyWorkoutScreen() {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Optional Title */}
-        <TextInput
-          style={styles.titleInput}
-          placeholder="Workout Title (optional, e.g. Chest Day, Morning Run)..."
-          placeholderTextColor="#94a3b8"
-          value={currentWorkout.title || ''}
-          onChangeText={updateTitle}
-        />
+        {/* Workout Name / Day Selector (Upper A, Upper B, Lower, Run + Add Day) */}
+        <WorkoutDaySelector />
 
         {/* Strength Exercises */}
         {exercises.map((ex) => (
@@ -144,6 +139,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#f1f5f9',
+    gap: 8,
+  },
+  titleBlock: {
+    flex: 1,
+    flexShrink: 1,
   },
   appTitle: {
     fontSize: 20,
@@ -156,12 +156,13 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   unitBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     borderRadius: 6,
     backgroundColor: '#f1f5f9',
     borderWidth: 1,
     borderColor: '#e2e8f0',
+    flexShrink: 0,
   },
   unitBtnText: {
     fontSize: 12,
@@ -176,24 +177,6 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 40,
   },
-  titleInput: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#0f172a',
-    backgroundColor: '#ffffff',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    minHeight: 44,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    marginBottom: 14,
-    ...Platform.select({
-      android: {
-        includeFontPadding: false,
-      },
-    }),
-  },
   addCategoryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -201,6 +184,7 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: '#0284c7',
     paddingVertical: 14,
+    paddingHorizontal: 12,
     borderRadius: 10,
     marginTop: 6,
   },

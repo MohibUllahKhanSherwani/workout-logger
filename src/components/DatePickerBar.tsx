@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -8,9 +8,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { addDays, formatDisplayDate, getTodayDateString } from '@/utils/date-helpers';
 import { useWorkout } from '@/context/WorkoutContext';
+import { CalendarModal } from '@/components/CalendarModal';
 
 export const DatePickerBar: React.FC = () => {
   const { activeDate, setActiveDate, currentWorkout } = useWorkout();
+  const [calendarOpen, setCalendarOpen] = useState(false);
+
   const today = getTodayDateString();
   const isToday = activeDate === today;
 
@@ -32,12 +35,25 @@ export const DatePickerBar: React.FC = () => {
   return (
     <View style={styles.container}>
       <View style={styles.navRow}>
-        <TouchableOpacity onPress={handlePrevDay} style={styles.navBtn}>
+        <TouchableOpacity
+          onPress={handlePrevDay}
+          style={styles.navBtn}
+          accessibilityLabel="Previous day"
+        >
           <Ionicons name="chevron-back" size={20} color="#0284c7" />
         </TouchableOpacity>
 
-        <View style={styles.dateInfoContainer}>
-          <Text style={styles.dateTitle}>{formatDisplayDate(activeDate)}</Text>
+        <TouchableOpacity
+          onPress={() => setCalendarOpen(true)}
+          style={styles.dateInfoContainer}
+          accessibilityLabel="Open calendar date picker"
+        >
+          <View style={styles.dateTitleRow}>
+            <Ionicons name="calendar-outline" size={16} color="#0284c7" />
+            <Text style={styles.dateTitle}>{formatDisplayDate(activeDate)}</Text>
+            <Ionicons name="chevron-down" size={14} color="#64748b" />
+          </View>
+
           <View style={styles.badgeRow}>
             {isToday ? (
               <View style={styles.todayPill}>
@@ -56,15 +72,24 @@ export const DatePickerBar: React.FC = () => {
                 </Text>
               </View>
             ) : (
-              <Text style={styles.noWorkoutText}>No activities logged yet</Text>
+              <Text style={styles.noWorkoutText}>Tap date for calendar</Text>
             )}
           </View>
-        </View>
+        </TouchableOpacity>
 
-        <TouchableOpacity onPress={handleNextDay} style={styles.navBtn}>
+        <TouchableOpacity
+          onPress={handleNextDay}
+          style={styles.navBtn}
+          accessibilityLabel="Next day"
+        >
           <Ionicons name="chevron-forward" size={20} color="#0284c7" />
         </TouchableOpacity>
       </View>
+
+      <CalendarModal
+        visible={calendarOpen}
+        onClose={() => setCalendarOpen(false)}
+      />
     </View>
   );
 };
@@ -72,7 +97,7 @@ export const DatePickerBar: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     backgroundColor: '#ffffff',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#f1f5f9',
@@ -81,6 +106,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
   },
   navBtn: {
     width: 36,
@@ -89,21 +115,34 @@ const styles = StyleSheet.create({
     backgroundColor: '#f0f9ff',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   dateInfoContainer: {
     alignItems: 'center',
     flex: 1,
+    paddingHorizontal: 4,
+  },
+  dateTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 4,
   },
   dateTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
     color: '#0f172a',
-    marginBottom: 4,
+    textAlign: 'center',
+    flexShrink: 1,
   },
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 6,
   },
   todayPill: {
     backgroundColor: '#0284c7',

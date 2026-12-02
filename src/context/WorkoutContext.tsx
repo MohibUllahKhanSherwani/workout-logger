@@ -13,23 +13,28 @@ import {
   LoggedRun,
   LoggedStrengthExercise,
   WeightUnit,
+  WorkoutDayItem,
 } from '@/types/workout';
 import {
   deleteCategory,
   deleteWorkout,
-  getLastExercisePerformance,
+  deleteWorkoutDay,
   getPreferredWeightUnit,
   getStoredCategories,
+  getStoredWorkoutDays,
   getStoredWorkouts,
   saveCategory,
   saveWorkout,
+  saveWorkoutDay,
   setPreferredWeightUnit,
 } from '@/storage/workout-storage';
 import { getTodayDateString } from '@/utils/date-helpers';
+import { getPreviousStrengthSession } from '@/utils/workout-helpers';
 
 interface WorkoutContextType {
   workouts: DailyWorkout[];
   categories: CategoryItem[];
+  workoutDays: WorkoutDayItem[];
   activeDate: string;
   setActiveDate: (date: string) => void;
   currentWorkout: DailyWorkout;
@@ -46,8 +51,9 @@ interface WorkoutContextType {
   updateTitle: (title: string) => void;
   createCategory: (name: string, type: ExerciseType) => Promise<CategoryItem>;
   deleteCategoryById: (id: string) => Promise<void>;
+  createWorkoutDay: (name: string) => Promise<WorkoutDayItem>;
+  deleteWorkoutDayById: (id: string) => Promise<void>;
   deleteWorkoutForDate: (date: string) => Promise<void>;
-  getLastPerformance: (categoryId: string) => Promise<string | null>;
 }
 
 const WorkoutContext = createContext<WorkoutContextType | null>(null);
@@ -65,11 +71,11 @@ function createEmptyWorkout(date: string): DailyWorkout {
 export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [workouts, setWorkouts] = useState<DailyWorkout[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [workoutDays, setWorkoutDays] = useState<WorkoutDayItem[]>([]);
   const [activeDate, setActiveDate] = useState<string>(getTodayDateString());
   const [preferredUnit, setPreferredUnitState] = useState<WeightUnit>('kg');
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Derived current workout
   const currentWorkout = useMemo(() => {
     const existing = workouts.find((w) => w.date === activeDate);
     return existing ? { ...existing } : createEmptyWorkout(activeDate);
@@ -79,14 +85,16 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     let mounted = true;
     const loadInitialData = async () => {
       try {
-        const [storedWorkouts, storedCategories, unit] = await Promise.all([
+        const [storedWorkouts, storedCategories, storedDays, unit] = await Promise.all([
           getStoredWorkouts(),
           getStoredCategories(),
+          getStoredWorkoutDays(),
           getPreferredWeightUnit(),
         ]);
         if (mounted) {
           setWorkouts(storedWorkouts);
           setCategories(storedCategories);
+          setWorkoutDays(storedDays);
           setPreferredUnitState(unit);
           setLoading(false);
         }
@@ -119,15 +127,24 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const persistWorkoutChange = useCallback(
     async (updated: DailyWorkout) => {
+      const hasContent =
+        (updated.exercises && updated.exercises.length > 0) ||
+        (updated.runs && updated.runs.length > 0) ||
+        Boolean(updated.title && updated.title.trim().length > 0);
+
       setWorkouts((prev) => {
+        if (!hasContent) {
+          return prev.filter((w) => w.date !== updated.date);
+        }
         const idx = prev.findIndex((w) => w.date === updated.date);
         if (idx >= 0) {
           const next = [...prev];
           next[idx] = updated;
           return next;
         }
-        return [updated, ...prev];
+        return [updated, ...prev].sort((a, b) => b.date.localeCompare(a.date));
       });
+
       try {
         await saveWorkout(updated);
       } catch (err) {
@@ -157,7 +174,17 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
         };
         await persistWorkoutChange(updated);
       } else {
-        const lastPerf = await getLastExercisePerformance(category.id, activeDate);
+        const prevSession = getPreviousStrengthSession(
+          workouts,
+          category.id,
+          category.name,
+          activeDate
+        );
+        const firstPrevSet = prevSession?.sets?.[0];
+        const prevHint = firstPrevSet
+          ? `${firstPrevSet.weight}${prevSession.weightUnit}×${firstPrevSet.reps}`
+          : undefined;
+
         const newExercise: LoggedStrengthExercise = {
           id: `log_ex_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           categoryId: category.id,
@@ -169,9 +196,9 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
               id: `set_${Date.now()}_1`,
               setNumber: 1,
               weight: 0,
-              reps: 10,
+              reps: firstPrevSet?.reps || 10,
               completed: false,
-              previousHint: lastPerf || undefined,
+              previousHint: prevHint,
             },
           ],
         };
@@ -182,7 +209,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
         await persistWorkoutChange(updated);
       }
     },
-    [activeDate, currentWorkout, persistWorkoutChange, preferredUnit]
+    [activeDate, currentWorkout, persistWorkoutChange, preferredUnit, workouts]
   );
 
   const removeExerciseFromWorkout = useCallback(
@@ -259,34 +286,38 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     []
   );
 
-  const deleteCategoryById = useCallback(
-    async (id: string) => {
-      const updated = await deleteCategory(id);
-      setCategories(updated);
-    },
-    []
-  );
+  const deleteCategoryById = useCallback(async (id: string) => {
+    const updated = await deleteCategory(id);
+    setCategories(updated);
+  }, []);
 
-  const deleteWorkoutForDateHandler = useCallback(
-    async (date: string) => {
-      await deleteWorkout(date);
-      const list = await getStoredWorkouts();
-      setWorkouts(list);
-    },
-    []
-  );
+  const createWorkoutDay = useCallback(async (name: string): Promise<WorkoutDayItem> => {
+    const newDay: WorkoutDayItem = {
+      id: `day_${Date.now()}_${name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`,
+      name: name.trim(),
+      createdAt: Date.now(),
+    };
+    const updated = await saveWorkoutDay(newDay);
+    setWorkoutDays(updated);
+    return newDay;
+  }, []);
 
-  const getLastPerformance = useCallback(
-    async (categoryId: string) => {
-      return getLastExercisePerformance(categoryId, activeDate);
-    },
-    [activeDate]
-  );
+  const deleteWorkoutDayById = useCallback(async (id: string) => {
+    const updated = await deleteWorkoutDay(id);
+    setWorkoutDays(updated);
+  }, []);
+
+  const deleteWorkoutForDateHandler = useCallback(async (date: string) => {
+    await deleteWorkout(date);
+    const list = await getStoredWorkouts();
+    setWorkouts(list);
+  }, []);
 
   const value = useMemo(
     () => ({
       workouts,
       categories,
+      workoutDays,
       activeDate,
       setActiveDate,
       currentWorkout,
@@ -303,12 +334,14 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       updateTitle,
       createCategory,
       deleteCategoryById,
+      createWorkoutDay,
+      deleteWorkoutDayById,
       deleteWorkoutForDate: deleteWorkoutForDateHandler,
-      getLastPerformance,
     }),
     [
       workouts,
       categories,
+      workoutDays,
       activeDate,
       currentWorkout,
       preferredUnit,
@@ -324,8 +357,9 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       updateTitle,
       createCategory,
       deleteCategoryById,
+      createWorkoutDay,
+      deleteWorkoutDayById,
       deleteWorkoutForDateHandler,
-      getLastPerformance,
     ]
   );
 

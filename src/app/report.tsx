@@ -141,7 +141,7 @@ export default function ReportScreen() {
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Quick Stats Summary */}
+        {/* Responsive 2x2 Stats Summary */}
         <View style={styles.statsRow}>
           <View style={styles.statChip}>
             <Text style={styles.statChipVal}>{stats.totalWorkouts}</Text>
@@ -260,16 +260,21 @@ const styles = StyleSheet.create({
   },
   filtersContainer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     backgroundColor: '#f1f5f9',
     marginHorizontal: 16,
     marginVertical: 10,
     borderRadius: 8,
     padding: 3,
+    gap: 2,
   },
   filterTab: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: '22%',
     paddingVertical: 7,
+    paddingHorizontal: 6,
     alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: 6,
   },
   filterTabActive: {
@@ -280,6 +285,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: '#64748b',
+    textAlign: 'center',
   },
   filterTabTextActive: {
     color: '#0284c7',
@@ -312,23 +318,26 @@ const styles = StyleSheet.create({
   },
   statsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 12,
   },
   statChip: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '46%',
     backgroundColor: '#ffffff',
     borderRadius: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: '#e2e8f0',
   },
   statChipVal: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
     color: '#0f172a',
+    textAlign: 'center',
   },
   statChipLabel: {
     fontSize: 10,
@@ -336,6 +345,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textTransform: 'uppercase',
     marginTop: 2,
+    textAlign: 'center',
   },
   actionsCard: {
     backgroundColor: '#ffffff',
@@ -387,7 +397,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     backgroundColor: '#f1f5f9',
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: 6,
   },
   fileExportBtnText: {
@@ -407,6 +417,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 8,
+    flexWrap: 'wrap',
+    gap: 6,
   },
   previewTitle: {
     fontSize: 12,
@@ -427,10 +439,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#0f172a',
     borderRadius: 6,
     padding: 10,
-    maxHeight: 250,
+    maxHeight: 260,
   },
   previewScroll: {
-    maxHeight: 230,
+    maxHeight: 240,
   },
   codeText: {
     fontFamily: Platform.select({ ios: 'Courier', default: 'monospace' }),

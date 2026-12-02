@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   Text,
@@ -12,13 +12,27 @@ import { Ionicons } from '@expo/vector-icons';
 import { LoggedRun } from '@/types/workout';
 import { useWorkout } from '@/context/WorkoutContext';
 import { calculatePace } from '@/utils/date-helpers';
+import {
+  formatPreviousRunSummary,
+  getPreviousRunSession,
+} from '@/utils/workout-helpers';
 
 interface Props {
   run: LoggedRun;
 }
 
 export const RunCard: React.FC<Props> = ({ run }) => {
-  const { updateRun, removeRunFromWorkout } = useWorkout();
+  const { workouts, activeDate, updateRun, removeRunFromWorkout } = useWorkout();
+
+  const previousRunText = useMemo(() => {
+    const prev = getPreviousRunSession(
+      workouts,
+      run.categoryId,
+      run.categoryName,
+      activeDate
+    );
+    return prev ? formatPreviousRunSummary(prev) : null;
+  }, [workouts, run.categoryId, run.categoryName, activeDate]);
 
   const handleUpdate = (updates: Partial<LoggedRun>) => {
     const next = { ...run, ...updates };
@@ -69,6 +83,14 @@ export const RunCard: React.FC<Props> = ({ run }) => {
         </TouchableOpacity>
       </View>
 
+      {/* Previous Run Banner (if logged before) */}
+      {previousRunText ? (
+        <View style={styles.prevBanner}>
+          <Ionicons name="time-outline" size={14} color="#059669" />
+          <Text style={styles.prevBannerText}>{previousRunText}</Text>
+        </View>
+      ) : null}
+
       {/* Main Stats Row */}
       <View style={styles.statsRow}>
         {/* Distance */}
@@ -77,7 +99,7 @@ export const RunCard: React.FC<Props> = ({ run }) => {
           <View style={styles.inputWithUnit}>
             <TextInput
               style={styles.statInputInside}
-              keyboardType="numeric"
+              keyboardType="decimal-pad"
               placeholder="0.0"
               placeholderTextColor="#94a3b8"
               defaultValue={run.distance ? String(run.distance) : ''}
@@ -97,7 +119,7 @@ export const RunCard: React.FC<Props> = ({ run }) => {
           <Text style={styles.statLabel}>Minutes</Text>
           <TextInput
             style={styles.statInputStandalone}
-            keyboardType="numeric"
+            keyboardType="number-pad"
             placeholder="0"
             placeholderTextColor="#94a3b8"
             defaultValue={run.durationMinutes ? String(run.durationMinutes) : ''}
@@ -113,7 +135,7 @@ export const RunCard: React.FC<Props> = ({ run }) => {
           <Text style={styles.statLabel}>Seconds</Text>
           <TextInput
             style={styles.statInputStandalone}
-            keyboardType="numeric"
+            keyboardType="number-pad"
             placeholder="0"
             placeholderTextColor="#94a3b8"
             defaultValue={run.durationSeconds ? String(run.durationSeconds) : ''}
@@ -140,18 +162,23 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
+    alignItems: 'flex-start',
+    marginBottom: 8,
+    gap: 8,
   },
   headerLeft: {
+    flex: 1,
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
   },
   runTitle: {
     fontSize: 16,
     fontWeight: '700',
     color: '#065f46',
+    flexShrink: 1,
   },
   paceBadge: {
     fontSize: 12,
@@ -160,6 +187,26 @@ const styles = StyleSheet.create({
   },
   deleteBtn: {
     padding: 4,
+    flexShrink: 0,
+  },
+  prevBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    backgroundColor: '#ecfdf5',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+  },
+  prevBannerText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#047857',
+    lineHeight: 17,
   },
   statsRow: {
     flexDirection: 'row',
@@ -167,6 +214,7 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
+    minWidth: 0,
   },
   statLabel: {
     fontSize: 10,
@@ -182,19 +230,21 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#cbd5e1',
     borderRadius: 8,
-    minHeight: 40,
+    minHeight: 42,
     paddingRight: 4,
     paddingLeft: 4,
   },
   statInputInside: {
     flex: 1,
-    minHeight: 38,
+    minWidth: 0,
+    minHeight: 40,
     fontSize: 15,
     fontWeight: '700',
     color: '#0f172a',
     textAlign: 'center',
-    paddingVertical: 2,
-    paddingHorizontal: 2,
+    textAlignVertical: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 4,
     ...Platform.select({
       android: {
         includeFontPadding: false,
@@ -202,17 +252,18 @@ const styles = StyleSheet.create({
     }),
   },
   statInputStandalone: {
-    minHeight: 40,
+    minHeight: 42,
     fontSize: 15,
     fontWeight: '700',
     color: '#0f172a',
     textAlign: 'center',
+    textAlignVertical: 'center',
     backgroundColor: '#f8fafc',
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#cbd5e1',
-    paddingVertical: 2,
-    paddingHorizontal: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 6,
     ...Platform.select({
       android: {
         includeFontPadding: false,
@@ -224,6 +275,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 4,
     borderRadius: 4,
+    flexShrink: 0,
   },
   unitText: {
     fontSize: 11,

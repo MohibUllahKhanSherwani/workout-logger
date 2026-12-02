@@ -10,6 +10,12 @@ export interface CategoryItem {
   createdAt: number;
 }
 
+export interface WorkoutDayItem {
+  id: string;
+  name: string; // e.g. "Upper A", "Upper B", "Lower", "Run"
+  createdAt: number;
+}
+
 export interface WorkoutSet {
   id: string;
   setNumber: number;
@@ -47,6 +53,23 @@ export interface DailyWorkout {
   exercises: LoggedStrengthExercise[];
   runs: LoggedRun[];
   updatedAt: number;
+}
+
+export interface PreviousStrengthSession {
+  date: string;
+  workoutTitle?: string;
+  weightUnit: WeightUnit;
+  sets: WorkoutSet[];
+}
+
+export interface PreviousRunSession {
+  date: string;
+  workoutTitle?: string;
+  distance: number;
+  distanceUnit: DistanceUnit;
+  durationMinutes: number;
+  durationSeconds: number;
+  pace?: string;
 }
 
 export type TimeFilter = '3days' | '1week' | '1month' | 'all';

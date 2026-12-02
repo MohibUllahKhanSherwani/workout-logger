@@ -13,12 +13,15 @@ import {
   getDateFilterRangeLabel,
   isDateInFilter,
 } from '@/utils/date-helpers';
+import { hasLoggedActivities } from '@/utils/workout-helpers';
 
 export function filterWorkouts(
   workouts: DailyWorkout[],
   filter: TimeFilter
 ): DailyWorkout[] {
-  return workouts.filter((w) => isDateInFilter(w.date, filter));
+  return workouts.filter(
+    (w) => hasLoggedActivities(w) && isDateInFilter(w.date, filter)
+  );
 }
 
 export function computeStats(workouts: DailyWorkout[]): WorkoutFilterStats {
@@ -121,7 +124,7 @@ export function buildAIPromptReport(
 
     sorted.forEach((w) => {
       text += `\nDate: ${w.date} (${formatDisplayDate(w.date)})\n`;
-      if (w.title) text += `Title: ${w.title}\n`;
+      if (w.title) text += `Workout: ${w.title}\n`;
 
       if (w.exercises && w.exercises.length > 0) {
         w.exercises.forEach((ex) => {
@@ -202,8 +205,9 @@ export function generateHtmlReport(
 ): string {
   const stats = computeStats(workouts);
   const filterLabel = getDateFilterRangeLabel(filter);
+  const sorted = [...workouts].sort((a, b) => a.date.localeCompare(b.date));
 
-  const workoutCardsHtml = workouts
+  const workoutCardsHtml = sorted
     .map((w) => {
       const exercisesHtml = (w.exercises || [])
         .map(

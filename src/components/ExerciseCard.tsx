@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   Text,
@@ -11,25 +11,52 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { LoggedStrengthExercise, WorkoutSet } from '@/types/workout';
 import { useWorkout } from '@/context/WorkoutContext';
+import {
+  formatPreviousStrengthSummary,
+  getPreviousStrengthSession,
+} from '@/utils/workout-helpers';
 
 interface Props {
   exercise: LoggedStrengthExercise;
 }
 
 export const ExerciseCard: React.FC<Props> = ({ exercise }) => {
-  const { updateStrengthExercise, removeExerciseFromWorkout, preferredUnit } =
-    useWorkout();
+  const {
+    workouts,
+    activeDate,
+    updateStrengthExercise,
+    removeExerciseFromWorkout,
+    preferredUnit,
+  } = useWorkout();
+
+  const previousSession = useMemo(
+    () =>
+      getPreviousStrengthSession(
+        workouts,
+        exercise.categoryId,
+        exercise.categoryName,
+        activeDate
+      ),
+    [workouts, exercise.categoryId, exercise.categoryName, activeDate]
+  );
+
+  const previousSummaryText = useMemo(
+    () => (previousSession ? formatPreviousStrengthSummary(previousSession) : null),
+    [previousSession]
+  );
 
   const handleAddSet = () => {
     const sets = exercise.sets || [];
     const lastSet = sets[sets.length - 1];
+    const nextIdx = sets.length;
+    const prevSetMatch = previousSession?.sets?.[nextIdx];
+
     const newSet: WorkoutSet = {
-      id: `set_${Date.now()}_${sets.length + 1}`,
-      setNumber: sets.length + 1,
+      id: `set_${Date.now()}_${nextIdx + 1}`,
+      setNumber: nextIdx + 1,
       weight: lastSet ? lastSet.weight : 0,
-      reps: lastSet ? lastSet.reps : 10,
+      reps: lastSet ? lastSet.reps : prevSetMatch?.reps || 10,
       completed: false,
-      previousHint: lastSet?.previousHint,
     };
 
     updateStrengthExercise({
@@ -88,10 +115,18 @@ export const ExerciseCard: React.FC<Props> = ({ exercise }) => {
         </TouchableOpacity>
       </View>
 
+      {/* Previous Session Banner (shown only if this category was logged before) */}
+      {previousSummaryText ? (
+        <View style={styles.prevBanner}>
+          <Ionicons name="time-outline" size={14} color="#0284c7" />
+          <Text style={styles.prevBannerText}>{previousSummaryText}</Text>
+        </View>
+      ) : null}
+
       {/* Sets Table Header */}
       <View style={styles.tableHeader}>
         <Text style={[styles.th, styles.colSet]}>SET</Text>
-        <Text style={[styles.th, styles.colPrev]}>PREVIOUS</Text>
+        <Text style={[styles.th, styles.colPrev]}>PREV</Text>
         <Text style={[styles.th, styles.colInput]}>WEIGHT</Text>
         <Text style={[styles.th, styles.colInput]}>REPS</Text>
         <Text style={[styles.th, styles.colDone]}>DONE</Text>
@@ -99,74 +134,83 @@ export const ExerciseCard: React.FC<Props> = ({ exercise }) => {
       </View>
 
       {/* Set Rows */}
-      {exercise.sets.map((set) => (
-        <View
-          key={set.id}
-          style={[styles.setRow, set.completed && styles.setRowCompleted]}
-        >
-          {/* Set Number */}
-          <View style={[styles.colSet, styles.setNumberBox]}>
-            <Text style={styles.setNumberText}>{set.setNumber}</Text>
-          </View>
+      {exercise.sets.map((set, index) => {
+        const prevSetForIndex = previousSession?.sets?.[index];
+        const prevCellText = prevSetForIndex
+          ? `${prevSetForIndex.weight}${previousSession?.weightUnit || ''}×${prevSetForIndex.reps}`
+          : set.previousHint || '-';
 
-          {/* Previous Hint */}
-          <View style={styles.colPrev}>
-            <Text style={styles.prevText} numberOfLines={1}>
-              {set.previousHint || '-'}
-            </Text>
-          </View>
-
-          {/* Weight Input */}
-          <View style={[styles.colInput, styles.inputContainer]}>
-            <TextInput
-              style={[styles.numericInput, set.completed && styles.inputCompleted]}
-              keyboardType="numeric"
-              defaultValue={set.weight ? String(set.weight) : ''}
-              placeholder="0"
-              placeholderTextColor="#94a3b8"
-              onChangeText={(val) => {
-                const num = parseFloat(val);
-                handleUpdateSet(set.id, { weight: isNaN(num) ? 0 : num });
-              }}
-            />
-          </View>
-
-          {/* Reps Input */}
-          <View style={[styles.colInput, styles.inputContainer]}>
-            <TextInput
-              style={[styles.numericInput, set.completed && styles.inputCompleted]}
-              keyboardType="numeric"
-              defaultValue={set.reps ? String(set.reps) : ''}
-              placeholder="0"
-              placeholderTextColor="#94a3b8"
-              onChangeText={(val) => {
-                const num = parseInt(val, 10);
-                handleUpdateSet(set.id, { reps: isNaN(num) ? 0 : num });
-              }}
-            />
-          </View>
-
-          {/* Done Checkbox */}
-          <TouchableOpacity
-            style={[styles.colDone, styles.checkBtn, set.completed && styles.checkBtnActive]}
-            onPress={() => handleUpdateSet(set.id, { completed: !set.completed })}
+        return (
+          <View
+            key={set.id}
+            style={[styles.setRow, set.completed && styles.setRowCompleted]}
           >
-            <Ionicons
-              name={set.completed ? 'checkmark' : 'checkmark-outline'}
-              size={18}
-              color={set.completed ? '#ffffff' : '#94a3b8'}
-            />
-          </TouchableOpacity>
+            {/* Set Number */}
+            <View style={[styles.colSet, styles.setNumberBox]}>
+              <Text style={styles.setNumberText}>{set.setNumber}</Text>
+            </View>
 
-          {/* Delete Set */}
-          <TouchableOpacity
-            style={[styles.colDel, styles.deleteSetBtn]}
-            onPress={() => handleDeleteSet(set.id)}
-          >
-            <Ionicons name="close" size={16} color="#cbd5e1" />
-          </TouchableOpacity>
-        </View>
-      ))}
+            {/* Previous Hint */}
+            <View style={styles.colPrev}>
+              <Text style={styles.prevText}>{prevCellText}</Text>
+            </View>
+
+            {/* Weight Input */}
+            <View style={[styles.colInput, styles.inputContainer]}>
+              <TextInput
+                style={[styles.numericInput, set.completed && styles.inputCompleted]}
+                keyboardType="decimal-pad"
+                defaultValue={set.weight ? String(set.weight) : ''}
+                placeholder="0"
+                placeholderTextColor="#94a3b8"
+                onChangeText={(val) => {
+                  const num = parseFloat(val);
+                  handleUpdateSet(set.id, { weight: isNaN(num) ? 0 : num });
+                }}
+              />
+            </View>
+
+            {/* Reps Input */}
+            <View style={[styles.colInput, styles.inputContainer]}>
+              <TextInput
+                style={[styles.numericInput, set.completed && styles.inputCompleted]}
+                keyboardType="number-pad"
+                defaultValue={set.reps ? String(set.reps) : ''}
+                placeholder="0"
+                placeholderTextColor="#94a3b8"
+                onChangeText={(val) => {
+                  const num = parseInt(val, 10);
+                  handleUpdateSet(set.id, { reps: isNaN(num) ? 0 : num });
+                }}
+              />
+            </View>
+
+            {/* Done Checkbox */}
+            <TouchableOpacity
+              style={[
+                styles.colDone,
+                styles.checkBtn,
+                set.completed && styles.checkBtnActive,
+              ]}
+              onPress={() => handleUpdateSet(set.id, { completed: !set.completed })}
+            >
+              <Ionicons
+                name={set.completed ? 'checkmark' : 'checkmark-outline'}
+                size={18}
+                color={set.completed ? '#ffffff' : '#94a3b8'}
+              />
+            </TouchableOpacity>
+
+            {/* Delete Set */}
+            <TouchableOpacity
+              style={[styles.colDel, styles.deleteSetBtn]}
+              onPress={() => handleDeleteSet(set.id)}
+            >
+              <Ionicons name="close" size={16} color="#cbd5e1" />
+            </TouchableOpacity>
+          </View>
+        );
+      })}
 
       {/* Add Set Button */}
       <TouchableOpacity style={styles.addSetBtn} onPress={handleAddSet}>
@@ -189,18 +233,23 @@ const styles = StyleSheet.create({
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
+    alignItems: 'flex-start',
+    marginBottom: 8,
+    gap: 8,
   },
   headerLeft: {
+    flex: 1,
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
   },
   categoryTitle: {
     fontSize: 16,
     fontWeight: '700',
     color: '#0f172a',
+    flexShrink: 1,
   },
   unitBadge: {
     fontSize: 11,
@@ -214,6 +263,26 @@ const styles = StyleSheet.create({
   },
   deleteBtn: {
     padding: 4,
+    flexShrink: 0,
+  },
+  prevBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    backgroundColor: '#f0f9ff',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#e0f2fe',
+  },
+  prevBannerText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#0369a1',
+    lineHeight: 17,
   },
   tableHeader: {
     flexDirection: 'row',
@@ -240,27 +309,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#f0fdf4',
   },
   colSet: {
-    width: 32,
+    width: 30,
     alignItems: 'center',
     justifyContent: 'center',
   },
   colPrev: {
-    flex: 1.1,
+    flex: 1.25,
     paddingHorizontal: 4,
     justifyContent: 'center',
   },
   colInput: {
-    flex: 1.2,
+    flex: 1.15,
     paddingHorizontal: 3,
     justifyContent: 'center',
   },
   colDone: {
-    width: 36,
+    width: 34,
     alignItems: 'center',
     justifyContent: 'center',
   },
   colDel: {
-    width: 28,
+    width: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -279,24 +348,26 @@ const styles = StyleSheet.create({
   },
   prevText: {
     fontSize: 11,
-    color: '#94a3b8',
+    color: '#64748b',
     textAlign: 'center',
+    fontWeight: '500',
   },
   inputContainer: {
     justifyContent: 'center',
   },
   numericInput: {
-    minHeight: 38,
+    minHeight: 42,
     backgroundColor: '#f8fafc',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#cbd5e1',
     borderRadius: 6,
     textAlign: 'center',
+    textAlignVertical: 'center',
     fontSize: 15,
     fontWeight: '700',
     color: '#0f172a',
-    paddingHorizontal: 4,
-    paddingVertical: 2,
+    paddingHorizontal: 6,
+    paddingVertical: 6,
     ...Platform.select({
       android: {
         includeFontPadding: false,
@@ -331,7 +402,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#bae6fd',
     borderRadius: 6,
-    paddingVertical: 7,
+    paddingVertical: 8,
     marginTop: 8,
   },
   addSetBtnText: {

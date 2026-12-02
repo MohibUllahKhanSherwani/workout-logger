@@ -8,6 +8,7 @@ import {
   TextInput,
   Modal,
   Alert,
+  KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -52,7 +53,7 @@ export default function CategoriesScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       {/* Header */}
       <View style={styles.header}>
-        <View>
+        <View style={styles.headerLeft}>
           <Text style={styles.headerTitle}>Categories</Text>
           <Text style={styles.headerSubtitle}>
             Add categories (e.g. Bench Press, Incline Press, Run)
@@ -88,7 +89,7 @@ export default function CategoriesScreen() {
             <Ionicons name="list-outline" size={48} color="#cbd5e1" />
             <Text style={styles.emptyTitle}>No categories yet</Text>
             <Text style={styles.emptySubtitle}>
-              Tap &quot;+ New Category&quot; below to add your first category (e.g. Bench Press, Incline Press, Run). Once created, it will show in your daily log dropdown!
+              Tap &quot;+ Add First Category&quot; below to add your first category (e.g. Bench Press, Incline Press, Run). Once created, it will show in your daily log dropdown!
             </Text>
             <TouchableOpacity
               style={styles.createNowBtn}
@@ -109,7 +110,7 @@ export default function CategoriesScreen() {
                   <Ionicons
                     name={item.type === 'run' ? 'walk' : 'barbell'}
                     size={18}
-                    color="#0284c7"
+                    color={item.type === 'run' ? '#059669' : '#0284c7'}
                   />
                   <Text style={styles.catName}>{item.name}</Text>
                   <View style={styles.typeBadge}>
@@ -133,7 +134,10 @@ export default function CategoriesScreen() {
 
       {/* Modal */}
       <Modal visible={modalVisible} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalOverlay}
+        >
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Create Category</Text>
@@ -218,7 +222,7 @@ export default function CategoriesScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );
@@ -237,6 +241,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#f1f5f9',
+    gap: 8,
+  },
+  headerLeft: {
+    flex: 1,
+    flexShrink: 1,
   },
   headerTitle: {
     fontSize: 20,
@@ -254,8 +263,9 @@ const styles = StyleSheet.create({
     gap: 4,
     backgroundColor: '#0284c7',
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: 6,
+    flexShrink: 0,
   },
   addBtnText: {
     color: '#ffffff',
@@ -277,7 +287,8 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     color: '#0f172a',
-    paddingVertical: 6,
+    paddingVertical: 8,
+    textAlignVertical: 'center',
     ...Platform.select({
       android: {
         includeFontPadding: false,
@@ -336,17 +347,21 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#f1f5f9',
+    gap: 8,
   },
   catLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    flexWrap: 'wrap',
+    gap: 8,
     flex: 1,
+    flexShrink: 1,
   },
   catName: {
     fontSize: 14,
     fontWeight: '600',
     color: '#0f172a',
+    flexShrink: 1,
   },
   typeBadge: {
     backgroundColor: '#f1f5f9',
@@ -361,6 +376,7 @@ const styles = StyleSheet.create({
   },
   deleteBtn: {
     padding: 6,
+    flexShrink: 0,
   },
   modalOverlay: {
     flex: 1,
@@ -403,6 +419,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     fontSize: 15,
     color: '#0f172a',
+    textAlignVertical: 'center',
     ...Platform.select({
       android: {
         includeFontPadding: false,
@@ -420,7 +437,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 6,
     borderRadius: 6,
     borderWidth: 1,
     borderColor: '#cbd5e1',
@@ -434,6 +452,8 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: '#475569',
+    flexShrink: 1,
+    textAlign: 'center',
   },
   typeOptionTextActive: {
     color: '#ffffff',

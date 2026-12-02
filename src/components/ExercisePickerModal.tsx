@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Modal,
   View,
@@ -7,11 +7,18 @@ import {
   TextInput,
   TouchableOpacity,
   FlatList,
+  KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CategoryItem, ExerciseType } from '@/types/workout';
 import { useWorkout } from '@/context/WorkoutContext';
+import {
+  formatPreviousRunSummary,
+  formatPreviousStrengthSummary,
+  getPreviousRunSession,
+  getPreviousStrengthSession,
+} from '@/utils/workout-helpers';
 
 interface Props {
   visible: boolean;
@@ -24,15 +31,38 @@ export const ExercisePickerModal: React.FC<Props> = ({
   onClose,
   onSelectCategory,
 }) => {
-  const { categories, createCategory } = useWorkout();
+  const { categories, workouts, activeDate, createCategory } = useWorkout();
   const [search, setSearch] = useState('');
   const [newCatName, setNewCatName] = useState('');
   const [newCatType, setNewCatType] = useState<ExerciseType>('strength');
   const [isAddingInline, setIsAddingInline] = useState(false);
 
-  const filtered = categories.filter((c) =>
-    c.name.toLowerCase().includes(search.toLowerCase())
+  const filtered = useMemo(
+    () =>
+      categories.filter((c) =>
+        c.name.toLowerCase().includes(search.toLowerCase())
+      ),
+    [categories, search]
   );
+
+  const previousSummaries = useMemo(() => {
+    const map: Record<string, string | null> = {};
+    for (const cat of categories) {
+      if (cat.type === 'run') {
+        const prev = getPreviousRunSession(workouts, cat.id, cat.name, activeDate);
+        map[cat.id] = prev ? formatPreviousRunSummary(prev) : null;
+      } else {
+        const prev = getPreviousStrengthSession(
+          workouts,
+          cat.id,
+          cat.name,
+          activeDate
+        );
+        map[cat.id] = prev ? formatPreviousStrengthSummary(prev) : null;
+      }
+    }
+    return map;
+  }, [categories, workouts, activeDate]);
 
   const handleCreateNew = async () => {
     if (!newCatName.trim()) return;
@@ -45,7 +75,10 @@ export const ExercisePickerModal: React.FC<Props> = ({
 
   return (
     <Modal visible={visible} animationType="slide" transparent>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.overlay}
+      >
         <View style={styles.container}>
           {/* Header */}
           <View style={styles.header}>
@@ -150,29 +183,38 @@ export const ExercisePickerModal: React.FC<Props> = ({
             data={filtered}
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.listContent}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={styles.catItem}
-                onPress={() => {
-                  onSelectCategory(item);
-                  onClose();
-                }}
-              >
-                <View style={styles.catItemLeft}>
-                  <Ionicons
-                    name={item.type === 'run' ? 'walk' : 'barbell'}
-                    size={20}
-                    color="#0284c7"
-                  />
-                  <Text style={styles.catItemName}>{item.name}</Text>
-                </View>
-                <View style={styles.catBadge}>
-                  <Text style={styles.catBadgeText}>
-                    {item.type === 'run' ? 'Run' : 'Strength'}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            )}
+            keyboardShouldPersistTaps="handled"
+            renderItem={({ item }) => {
+              const prevSummary = previousSummaries[item.id];
+              return (
+                <TouchableOpacity
+                  style={styles.catItem}
+                  onPress={() => {
+                    onSelectCategory(item);
+                    onClose();
+                  }}
+                >
+                  <View style={styles.catItemLeft}>
+                    <Ionicons
+                      name={item.type === 'run' ? 'walk' : 'barbell'}
+                      size={20}
+                      color={item.type === 'run' ? '#059669' : '#0284c7'}
+                    />
+                    <View style={styles.catItemTextWrap}>
+                      <Text style={styles.catItemName}>{item.name}</Text>
+                      {prevSummary ? (
+                        <Text style={styles.prevSummaryText}>{prevSummary}</Text>
+                      ) : null}
+                    </View>
+                  </View>
+                  <View style={styles.catBadge}>
+                    <Text style={styles.catBadgeText}>
+                      {item.type === 'run' ? 'Run' : 'Strength'}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            }}
             ListEmptyComponent={
               !isAddingInline ? (
                 <View style={styles.emptyContainer}>
@@ -186,7 +228,7 @@ export const ExercisePickerModal: React.FC<Props> = ({
             }
           />
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
@@ -201,7 +243,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    height: '80%',
+    height: '82%',
     paddingTop: 16,
   },
   header: {
@@ -236,7 +278,8 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     color: '#0f172a',
-    paddingVertical: 6,
+    paddingVertical: 8,
+    textAlignVertical: 'center',
     ...Platform.select({
       android: {
         includeFontPadding: false,
@@ -284,7 +327,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     fontSize: 15,
+    color: '#0f172a',
     minHeight: 44,
+    textAlignVertical: 'center',
     marginBottom: 10,
     ...Platform.select({
       android: {
@@ -299,12 +344,14 @@ const styles = StyleSheet.create({
   },
   typeBtn: {
     flex: 1,
-    paddingVertical: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 6,
     borderRadius: 6,
     backgroundColor: '#ffffff',
     borderWidth: 1,
     borderColor: '#cbd5e1',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   typeBtnActive: {
     backgroundColor: '#0284c7',
@@ -314,6 +361,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: '#475569',
+    textAlign: 'center',
   },
   typeBtnTextActive: {
     color: '#ffffff',
@@ -348,7 +396,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: 16,
-    paddingBottom: 20,
+    paddingBottom: 24,
   },
   catItem: {
     flexDirection: 'row',
@@ -357,22 +405,36 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#f1f5f9',
+    gap: 10,
   },
   catItemLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    flex: 1,
+    flexShrink: 1,
+  },
+  catItemTextWrap: {
+    flex: 1,
+    flexShrink: 1,
   },
   catItemName: {
     fontSize: 15,
     fontWeight: '600',
     color: '#0f172a',
   },
+  prevSummaryText: {
+    fontSize: 12,
+    color: '#0284c7',
+    fontWeight: '500',
+    marginTop: 3,
+  },
   catBadge: {
     backgroundColor: '#f1f5f9',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 4,
+    flexShrink: 0,
   },
   catBadgeText: {
     fontSize: 11,

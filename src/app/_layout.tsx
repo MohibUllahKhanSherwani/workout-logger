@@ -1,9 +1,13 @@
 import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WorkoutProvider } from '@/context/WorkoutContext';
 
 export default function RootLayout() {
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, 8);
+
   return (
     <WorkoutProvider>
       <StatusBar style="dark" />
@@ -16,8 +20,8 @@ export default function RootLayout() {
             backgroundColor: '#ffffff',
             borderTopColor: '#e2e8f0',
             borderTopWidth: 1,
-            height: 60,
-            paddingBottom: 8,
+            height: 54 + bottomPadding,
+            paddingBottom: bottomPadding,
             paddingTop: 6,
           },
           tabBarLabelStyle: {
